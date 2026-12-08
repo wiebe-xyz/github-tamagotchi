@@ -4,6 +4,10 @@ on:
   push:
     tags: ["v*"]
 
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
 jobs:
   promote-image:
     runs-on: [self-hosted, k3s]
@@ -54,6 +58,7 @@ jobs:
         env:
           KUBECONFIG_DATA: ${{ secrets.KUBECONFIG }}
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          SHARED_DATABASE_URL: ${{ secrets.STAGING_SHARED_DATABASE_URL }}
           GITHUB_TOKEN_SECRET: ${{ secrets.STAGING_GITHUB_TOKEN || secrets.APP_GITHUB_TOKEN }}
           OPENROUTER_API_KEY: ${{ secrets.STAGING_OPENROUTER_API_KEY || secrets.OPENROUTER_API_KEY }}
           MINIO_ACCESS_KEY: ${{ secrets.R2_ACCESS_KEY }}
@@ -106,6 +111,12 @@ jobs:
           # Ensure secrets exist and inject all values from CI secrets
           kubectl get secret github-tamagotchi-secrets -n $NS 2>/dev/null || \
             kubectl create secret generic github-tamagotchi-secrets -n $NS
+
+          # A deploy keeps the app on whichever database it is on; only the
+          # Database Move workflow changes that (docs/database-move.md).
+          case "$(kubectl get secret github-tamagotchi-secrets -n $NS -o jsonpath='{.data.database-url}' | base64 -d)" in
+            *@postgresql-rw.shared-*) export DATABASE_URL="${SHARED_DATABASE_URL:?the app is on the shared database but its URL secret is empty}" ;;
+          esac
 
           PATCH_JSON=$(python3 -c "
           import json, os

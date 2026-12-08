@@ -1,0 +1,57 @@
+# Applied by .github/scripts/db-move.sh, which fills in NAMESPACE and NODE_NAME.
+# The volume keeps the dumps; delete it once the old database is retired.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-move-backup
+  namespace: NAMESPACE
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-move
+  namespace: NAMESPACE
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      nodeSelector: # only-with-node
+        kubernetes.io/hostname: NODE_NAME # only-with-node
+      securityContext:
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+      containers:
+        - name: db-move
+          image: postgres:18-alpine
+          command: ["sh", "/scripts/db-copy.sh"]
+          envFrom:
+            - secretRef:
+                name: db-move
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: backup
+              mountPath: /backup
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: backup
+          persistentVolumeClaim:
+            claimName: db-move-backup
+        - name: scripts
+          configMap:
+            name: db-move
