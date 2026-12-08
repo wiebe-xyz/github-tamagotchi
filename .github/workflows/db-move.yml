@@ -1,0 +1,51 @@
+name: Database Move
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environment"
+        type: choice
+        options: [staging, production]
+        required: true
+      action:
+        description: "backup (restore-tested, changes nothing), to-shared, or to-local (switch back)"
+        type: choice
+        options: [backup, to-shared, to-local]
+        required: true
+      confirm:
+        description: "For production: type 'production'"
+        required: false
+
+# Same group as the deploy of that environment, so the two never overlap.
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  db-move:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check the confirmation
+        if: inputs.environment == 'production' && inputs.confirm != 'production'
+        run: |
+          echo "Type 'production' in the confirm field to run against production."
+          exit 1
+
+      - name: Run ${{ inputs.action }}
+        env:
+          KUBECONFIG_DATA: ${{ secrets[inputs.environment == 'production' && 'KUBECONFIG_PROD' || 'KUBECONFIG'] }}
+          LOCAL_URL: ${{ secrets[inputs.environment == 'production' && 'PROD_DATABASE_URL' || 'STAGING_DATABASE_URL'] }}
+          SHARED_URL: ${{ secrets[inputs.environment == 'production' && 'PROD_SHARED_DATABASE_URL' || 'STAGING_SHARED_DATABASE_URL'] }}
+          NS: ${{ inputs.environment == 'production' && 'tama-prod' || 'tama-staging' }}
+          NODE: ${{ inputs.environment == 'production' && 'layer7-prod' || '' }}
+          ACTION: ${{ inputs.action }}
+        run: |
+          KUBECFG="$(mktemp)"
+          trap 'rm -f "$KUBECFG"' EXIT
+          chmod 600 "$KUBECFG"
+          echo "$KUBECONFIG_DATA" > "$KUBECFG"
+          export KUBECONFIG="$KUBECFG"
+          .github/scripts/db-move.sh "$ACTION"

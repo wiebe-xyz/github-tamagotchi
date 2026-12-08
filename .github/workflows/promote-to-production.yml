@@ -7,6 +7,10 @@ on:
         description: "Type 'promote' to confirm production deployment"
         required: true
 
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 jobs:
   read-staging-state:
     runs-on: self-hosted
@@ -101,6 +105,7 @@ jobs:
         env:
           KUBECONFIG_DATA: ${{ secrets.KUBECONFIG_PROD }}
           DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          SHARED_DATABASE_URL: ${{ secrets.PROD_SHARED_DATABASE_URL }}
           GITHUB_TOKEN_SECRET: ${{ secrets.PROD_GITHUB_TOKEN || secrets.APP_GITHUB_TOKEN }}
           GITHUB_WEBHOOK_SECRET: ${{ secrets.PROD_GITHUB_WEBHOOK_SECRET }}
           OPENROUTER_API_KEY: ${{ secrets.PROD_OPENROUTER_API_KEY || secrets.OPENROUTER_API_KEY }}
@@ -177,6 +182,12 @@ jobs:
             kubectl create secret generic github-tamagotchi-secrets -n $NS
 
           # Inject all secrets from CI
+          # A deploy keeps the app on whichever database it is on; only the
+          # Database Move workflow changes that (docs/database-move.md).
+          case "$(kubectl get secret github-tamagotchi-secrets -n $NS -o jsonpath='{.data.database-url}' | base64 -d)" in
+            *@postgresql-rw.shared-*) export DATABASE_URL="${SHARED_DATABASE_URL:?the app is on the shared database but its URL secret is empty}" ;;
+          esac
+
           PATCH_JSON=$(python3 -c "
           import json, os
           data = {}
