@@ -67,7 +67,8 @@ spec:
               memory: "512Mi"
             limits:
               cpu: "1"
-              memory: "2Gi"
+              # 7-day peak 69Mi, request 512Mi (k3s-infra#181)
+              memory: "512Mi"
           volumeMounts:
             - name: postgres-data
               mountPath: /var/lib/postgresql/data
