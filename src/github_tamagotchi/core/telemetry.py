@@ -126,9 +126,9 @@ def init_telemetry(app: FastAPI) -> None:
     FastAPIInstrumentor.instrument_app(app)
 
     from github_tamagotchi.core.database import engine
-    SQLAlchemyInstrumentor().instrument(engine=engine.sync_engine)
+    SQLAlchemyInstrumentor().instrument(engine=engine.sync_engine)  # type: ignore[no-untyped-call]
 
-    HTTPXClientInstrumentor().instrument()
+    HTTPXClientInstrumentor().instrument()  # type: ignore[no-untyped-call]
 
     endpoint = os.getenv(
         "OTEL_EXPORTER_OTLP_ENDPOINT", ""
