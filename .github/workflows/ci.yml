@@ -20,10 +20,13 @@ jobs:
           python-version: "3.11"
 
       - name: Install uv
-        run: pip install uv
+        run: pip install uv==0.13.8
 
       - name: Install dependencies
-        run: uv pip install --system -e ".[dev]"
+        run: |
+          uv export --frozen --extra dev --no-emit-project --no-hashes -o "$RUNNER_TEMP/requirements.txt"
+          uv pip install --system -r "$RUNNER_TEMP/requirements.txt"
+          uv pip install --system --no-deps -e .
 
       - name: Run ruff
         run: ruff check .
@@ -42,10 +45,13 @@ jobs:
           python-version: "3.11"
 
       - name: Install uv
-        run: pip install uv
+        run: pip install uv==0.13.8
 
       - name: Install dependencies
-        run: uv pip install --system -e ".[dev]"
+        run: |
+          uv export --frozen --extra dev --no-emit-project --no-hashes -o "$RUNNER_TEMP/requirements.txt"
+          uv pip install --system -r "$RUNNER_TEMP/requirements.txt"
+          uv pip install --system --no-deps -e .
 
       - name: Run unit tests
         run: pytest tests/ --ignore=tests/e2e --cov=src --cov-report=xml --cov-report=term-missing --cov-fail-under=75 --timeout=60
@@ -63,10 +69,13 @@ jobs:
           python-version: "3.11"
 
       - name: Install uv
-        run: pip install uv
+        run: pip install uv==0.13.8
 
       - name: Install dependencies
-        run: uv pip install --system -e ".[dev]"
+        run: |
+          uv export --frozen --extra dev --no-emit-project --no-hashes -o "$RUNNER_TEMP/requirements.txt"
+          uv pip install --system -r "$RUNNER_TEMP/requirements.txt"
+          uv pip install --system --no-deps -e .
 
       - name: Run E2E tests
         run: pytest tests/e2e -v --tb=short --timeout=60
