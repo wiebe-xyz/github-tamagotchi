@@ -179,7 +179,8 @@ spec:
               memory: "128Mi"
               cpu: "50m"
             limits:
-              memory: "512Mi"
+              # 7-day peak 501Mi, OOM-killed once on 2026-12-11 at 512Mi (k3s-infra#181)
+              memory: "1Gi"
               cpu: "250m"
           startupProbe:
             httpGet:
@@ -374,7 +375,8 @@ spec:
               memory: "128Mi"
               cpu: "50m"
             limits:
-              memory: "512Mi"
+              # 7-day peak 501Mi, OOM-killed once on 2026-12-11 at 512Mi (k3s-infra#181)
+              memory: "1Gi"
               cpu: "250m"
           startupProbe:
             httpGet:
