@@ -9,7 +9,7 @@ RUN pip install uv==0.13.8
 # Install the locked dependency set (uv.lock) first, so a build of the same
 # commit gets the same package versions and this layer is cached across source edits.
 COPY pyproject.toml uv.lock README.md llms.txt ./
-RUN uv export --frozen --no-dev --no-emit-project --no-hashes -o /tmp/requirements.txt \
+RUN uv export --locked --no-dev --no-emit-project --no-hashes -o /tmp/requirements.txt \
     && uv pip install --system -r /tmp/requirements.txt
 
 # Copy all source files needed for build

@@ -24,7 +24,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          uv export --frozen --extra dev --no-emit-project --no-hashes -o "$RUNNER_TEMP/requirements.txt"
+          uv export --locked --extra dev --no-emit-project --no-hashes -o "$RUNNER_TEMP/requirements.txt"
           uv pip install --system -r "$RUNNER_TEMP/requirements.txt"
           uv pip install --system --no-deps -e .
 
@@ -49,7 +49,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          uv export --frozen --extra dev --no-emit-project --no-hashes -o "$RUNNER_TEMP/requirements.txt"
+          uv export --locked --extra dev --no-emit-project --no-hashes -o "$RUNNER_TEMP/requirements.txt"
           uv pip install --system -r "$RUNNER_TEMP/requirements.txt"
           uv pip install --system --no-deps -e .
 
@@ -73,7 +73,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          uv export --frozen --extra dev --no-emit-project --no-hashes -o "$RUNNER_TEMP/requirements.txt"
+          uv export --locked --extra dev --no-emit-project --no-hashes -o "$RUNNER_TEMP/requirements.txt"
           uv pip install --system -r "$RUNNER_TEMP/requirements.txt"
           uv pip install --system --no-deps -e .
 
