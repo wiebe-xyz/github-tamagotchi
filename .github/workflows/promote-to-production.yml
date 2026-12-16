@@ -158,6 +158,13 @@ jobs:
           # Apply production manifests
           kubectl apply -f k8s/production/namespace.yaml
           kubectl apply -f k8s/production/middleware.yaml
+
+          # The pre-move PostgreSQL StatefulSet (k3s-infra#275). It was never applied by a
+          # promote, so a limit change in the file (PR 321, 512Mi) stayed out of the cluster.
+          # The apply only restarts it when its pod template changed; the app runs on the
+          # shared database and does not depend on it.
+          kubectl apply -f k8s/production/postgresql.yaml
+          kubectl rollout status statefulset/postgresql -n $NS --timeout=240s
           kubectl apply -f "$PINNED"
 
           # Create the Service only if it doesn't already exist yet — this manifest
