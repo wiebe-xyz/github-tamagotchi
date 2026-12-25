@@ -42,6 +42,7 @@ from github_tamagotchi.core.logging import (
     shutdown_log_transport,
 )
 from github_tamagotchi.core.scheduler import scheduler, set_start_time
+from github_tamagotchi.core.sentry import DATA_COLLECTION
 from github_tamagotchi.crud import pet as pet_crud
 from github_tamagotchi.crud.contributor_relationship import upsert_contributor_relationship
 from github_tamagotchi.crud.milestone import create_milestone
@@ -594,9 +595,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 integrations=[
                     FastApiIntegration(),
                     SqlalchemyIntegration(),
-                    LoggingIntegration(level=logging.INFO, event_level=logging.ERROR),
+                    LoggingIntegration(breadcrumb_level=logging.INFO, event_level=logging.ERROR),
                 ],
-                send_default_pii=False,
+                data_collection=DATA_COLLECTION,
             )
             logger.info("Sentry initialized")
 
