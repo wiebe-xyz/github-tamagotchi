@@ -22,7 +22,7 @@ import httpx
 import pytest
 import respx
 from cryptography.fernet import Fernet
-from fastmcp.server.auth.oauth_proxy import ClientCode
+from fastmcp.server.auth.oauth_proxy.models import ClientCode
 from mcp.server.auth.provider import AuthorizationCode, TokenError
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from pydantic import AnyUrl

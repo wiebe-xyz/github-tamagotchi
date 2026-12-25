@@ -13,13 +13,22 @@ bug: the OAuth discovery/DCR endpoints a real client tries actually exist
 and respond, and a request with no/invalid credentials is rejected.
 """
 
+import json
+
 from fastapi.testclient import TestClient
+from httpx import Response
+
+from tests.conftest import test_session_factory
 
 _MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
 
 
 def _initialize(client: TestClient, headers: dict) -> int:
-    resp = client.post(
+    return _initialize_response(client, headers).status_code
+
+
+def _initialize_response(client: TestClient, headers: dict) -> Response:
+    return client.post(
         "/mcp",
         json={
             "jsonrpc": "2.0",
@@ -33,7 +42,37 @@ def _initialize(client: TestClient, headers: dict) -> int:
         },
         headers=headers,
     )
-    return resp.status_code
+
+
+def _rpc(client: TestClient, headers: dict, method: str, params: dict) -> dict:
+    """One request inside an initialized session. The reply is SSE or plain JSON."""
+    resp = client.post(
+        "/mcp",
+        json={"jsonrpc": "2.0", "id": 2, "method": method, "params": params},
+        headers=headers,
+    )
+    assert resp.status_code == 200, resp.text
+    data = [line[5:] for line in resp.text.splitlines() if line.startswith("data:")]
+    body = json.loads(data[-1] if data else resp.text)
+    assert "error" not in body, body
+    return body["result"]
+
+
+def _list_and_call_tools(client: TestClient, bearer: dict) -> None:
+    init = _initialize_response(client, bearer)
+    assert init.status_code == 200, init.text
+    session = {**bearer, "mcp-session-id": init.headers["mcp-session-id"]}
+    client.post(
+        "/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"}, headers=session
+    )
+
+    names = {tool["name"] for tool in _rpc(client, session, "tools/list", {})["tools"]}
+    assert {"register_pet", "list_pets", "how_to_play"} <= names
+
+    # list_pets resolves the signed-in user from the token.
+    for name in ("how_to_play", "list_pets"):
+        result = _rpc(client, session, "tools/call", {"name": name, "arguments": {}})
+        assert not result.get("isError"), result
 
 
 class TestUnauthenticated:
@@ -125,7 +164,7 @@ def test_full_token_lifecycle_over_http(client: TestClient) -> None:
 
     import httpx
     import respx
-    from fastmcp.server.auth.oauth_proxy import ClientCode
+    from fastmcp.server.auth.oauth_proxy.models import ClientCode
 
     from github_tamagotchi.mcp import server as mcp_server_module
     from github_tamagotchi.mcp.auth import ACCESS_TOKEN_TTL_SECONDS
@@ -191,7 +230,8 @@ def test_full_token_lifecycle_over_http(client: TestClient) -> None:
         assert tokens["refresh_token"]
 
         bearer = {**_MCP_HEADERS, "Authorization": f"Bearer {tokens['access_token']}"}
-        assert _initialize(client, bearer) == 200
+        with patch.object(mcp_server_module, "async_session_factory", test_session_factory):
+            _list_and_call_tools(client, bearer)
 
         later = time.time() + ACCESS_TOKEN_TTL_SECONDS + 60
         with patch("time.time", return_value=later):

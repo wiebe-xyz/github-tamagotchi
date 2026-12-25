@@ -2,7 +2,7 @@
 
 Every ownership-checked tool resolves the caller via
 fastmcp.server.dependencies.get_access_token(), which relies on request-scoped
-context that isn't present when calling a tool's underlying function (`.fn`)
+context that isn't present when calling a tool's underlying function
 directly. `_as_user()` below patches that resolution the same way the real
 auth layer would populate it, so these stay fast unit tests of tool behavior
 without needing a live server + real bearer token. See test_mcp_mount.py for
@@ -38,18 +38,17 @@ from github_tamagotchi.services.github import RepoHealth
 from github_tamagotchi.services.pet_care.mess import MESS_DIRTY_THRESHOLD
 from github_tamagotchi.services.pet_feeding import FAT_THRESHOLD
 
-# The @mcp.tool() decorator wraps functions in FunctionTool objects.
-# Access the underlying function via .fn for direct testing.
-_register_pet = register_pet.fn
-_check_pet_status = check_pet_status.fn
-_feed_pet = feed_pet.fn
-_play_with_pet = play_with_pet.fn
-_clean_pet = clean_pet.fn
-_list_pets = list_pets.fn
-_get_pet_history = get_pet_history.fn
-_update_pet_from_repo = update_pet_from_repo.fn
-_get_leaderboard = get_leaderboard.fn
-_how_to_play = how_to_play.fn
+# The @mcp.tool() decorator returns the function itself.
+_register_pet = register_pet
+_check_pet_status = check_pet_status
+_feed_pet = feed_pet
+_play_with_pet = play_with_pet
+_clean_pet = clean_pet
+_list_pets = list_pets
+_get_pet_history = get_pet_history
+_update_pet_from_repo = update_pet_from_repo
+_get_leaderboard = get_leaderboard
+_how_to_play = how_to_play
 
 
 @contextmanager
