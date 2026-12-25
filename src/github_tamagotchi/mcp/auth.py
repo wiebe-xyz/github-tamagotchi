@@ -172,7 +172,10 @@ class LongLivedGitHubProvider(GitHubProvider):
         code_model = await self._code_store.get(key=authorization_code.code)
         if code_model is None:
             raise TokenError("invalid_grant", "Authorization code not found")
-        await self._code_store.delete(key=authorization_code.code)
+        # delete() reports whether this call removed the code, so of two
+        # concurrent exchanges only one gets tokens.
+        if not await self._code_store.delete(key=authorization_code.code):
+            raise TokenError("invalid_grant", "Authorization code already used")
         if client.client_id is None:
             raise TokenError("invalid_client", "Client ID is required")
 
@@ -233,11 +236,9 @@ class LongLivedGitHubProvider(GitHubProvider):
         scopes: list[str],
     ) -> OAuthToken:
         try:
-            payload = self.jwt_issuer.verify_token(refresh_token.token)
+            self.jwt_issuer.verify_token(refresh_token.token, expected_token_use="refresh")
         except Exception as exc:
             raise TokenError("invalid_grant", "Invalid refresh token") from exc
-        if payload.get("token_use") != "refresh":
-            raise TokenError("invalid_grant", "Not a refresh token")
 
         token_hash = _hash(refresh_token.token)
         record = await self._session_refresh_store.get(key=token_hash)
@@ -280,8 +281,6 @@ class LongLivedGitHubProvider(GitHubProvider):
         try:
             payload = self.jwt_issuer.verify_token(token)
         except Exception:
-            return None
-        if payload.get("token_use") == "refresh":
             return None
 
         record = await self._session_access_store.get(key=str(payload.get("jti", "")))

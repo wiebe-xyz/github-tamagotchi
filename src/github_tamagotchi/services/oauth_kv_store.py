@@ -27,6 +27,7 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any, SupportsFloat
 
+from sqlalchemy import delete as sql_delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
@@ -137,12 +138,16 @@ class DatabaseKeyValueStore:
     async def delete(self, key: str, *, collection: str | None = None) -> bool:
         collection_name = collection or _DEFAULT_COLLECTION
         async with self._open_session() as session:
-            row = await session.get(OAuthKVStore, (collection_name, key))
-            if row is None:
-                return False
-            await session.delete(row)
+            # One DELETE statement: of two concurrent calls only one gets True,
+            # which the OAuth proxy relies on to redeem a code only once.
+            result = await session.execute(
+                sql_delete(OAuthKVStore)
+                .where(OAuthKVStore.collection == collection_name, OAuthKVStore.key == key)
+                .returning(OAuthKVStore.key)
+            )
+            removed = result.scalar_one_or_none() is not None
             await session.commit()
-            return True
+            return removed
 
     async def get_many(
         self, keys: Sequence[str], *, collection: str | None = None
