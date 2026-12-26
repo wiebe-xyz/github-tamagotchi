@@ -176,7 +176,7 @@ spec:
               value: "Authorization=Bearer $(SPANBARN_API_KEY)"
           resources:
             requests:
-              memory: "128Mi"
+              memory: "240Mi"
               cpu: "50m"
             limits:
               # 7-day peak 501Mi, OOM-killed once on 2026-12-11 at 512Mi (k3s-infra#181)
@@ -372,7 +372,7 @@ spec:
               value: "Authorization=Bearer $(SPANBARN_API_KEY)"
           resources:
             requests:
-              memory: "128Mi"
+              memory: "240Mi"
               cpu: "50m"
             limits:
               # 7-day peak 501Mi, OOM-killed once on 2026-12-11 at 512Mi (k3s-infra#181)
