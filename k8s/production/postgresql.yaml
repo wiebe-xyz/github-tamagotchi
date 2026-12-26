@@ -64,10 +64,10 @@ spec:
           resources:
             requests:
               cpu: "200m"
-              memory: "256Mi"
+              memory: "48Mi"
             limits:
               cpu: "1"
-              # Request 256Mi, limit 512Mi: 7-day peak 69Mi (k3s-infra#141)
+              # Limit 512Mi: 7-day peak 69Mi (k3s-infra#141). Request 48Mi: p95 27Mi (k3s-infra#307)
               memory: "512Mi"
           volumeMounts:
             - name: postgres-data
