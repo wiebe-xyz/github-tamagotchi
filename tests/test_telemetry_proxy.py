@@ -8,6 +8,7 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 from httpx import AsyncClient
+from starlette.requests import ClientDisconnect
 
 from github_tamagotchi.api.routes.v1 import telemetry
 
@@ -66,6 +67,16 @@ async def test_disabled_without_config_makes_no_upstream_call(async_client: Asyn
 async def test_rejects_malformed_payloads(async_client: AsyncClient, payload: object) -> None:
     response = await async_client.post(URL, json=payload)
     assert response.status_code == 422
+
+
+@respx.mock
+async def test_client_disconnect_is_not_an_error(async_client: AsyncClient) -> None:
+    upstream = respx.post("https://sb.test/api/v1/spans")
+    with patch("starlette.requests.Request.body", side_effect=ClientDisconnect()):
+        response = await async_client.post(URL, json={"spans": [SPAN]})
+
+    assert response.status_code == 400
+    assert not upstream.called
 
 
 async def test_rejects_non_json(async_client: AsyncClient) -> None:
