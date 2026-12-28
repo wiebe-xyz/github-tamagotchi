@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 import structlog
 from fastapi import APIRouter, Request, Response, status
+from starlette.requests import ClientDisconnect
 
 from github_tamagotchi.core.config import settings
 
@@ -66,7 +67,13 @@ async def forward_spans(request: Request) -> Response:
     declared = request.headers.get("content-length")
     if declared and declared.isdigit() and int(declared) > MAX_BODY_BYTES:
         return Response(status_code=status.HTTP_413_CONTENT_TOO_LARGE)
-    body = await request.body()
+    try:
+        body = await request.body()
+    except ClientDisconnect:
+        # A browser that leaves the page mid-send drops the connection. The spans are
+        # lost either way, so this is a warning and no error event.
+        logger.warning("telemetry_client_disconnected")
+        return Response(status_code=status.HTTP_400_BAD_REQUEST)
     if len(body) > MAX_BODY_BYTES:
         return Response(status_code=status.HTTP_413_CONTENT_TOO_LARGE)
 
